@@ -14,6 +14,7 @@ def main():
  ap=argparse.ArgumentParser();ap.add_argument('--build-dir',type=pathlib.Path,required=True);ap.add_argument('--output-dir',type=pathlib.Path,required=True);ap.add_argument('--version',default='2.59.2-scan.1.5');ap.add_argument('--jobs',default='2');ap.add_argument('--inno');a=ap.parse_args()
  build=a.build_dir.resolve();out=a.output_dir.resolve();out.mkdir(parents=True,exist_ok=True)
  stage=build/'stage';prefix=stage if os.name=='nt' else stage/'usr';generator=['-G','Visual Studio 17 2022','-A','x64'] if os.name=='nt' else ['-G','Ninja']
+ if os.name!='nt' and shutil.which('ccache'):generator+=['-DCMAKE_C_COMPILER_LAUNCHER=ccache','-DCMAKE_CXX_COMPILER_LAUNCHER=ccache']
  flags=['-DCMAKE_BUILD_TYPE=Release','-DBUILD_SHARED_LIBS=ON','-DBUILD_WITH_STATIC_CRT=ON','-DBUILD_TOOLS=ON','-DBUILD_EXAMPLES=ON','-DBUILD_GRAPHICAL_EXAMPLES=ON','-DBUILD_GLSL_EXTENSIONS=ON','-DBUILD_WITH_DDS=ON','-DBUILD_WITH_TM2=ON','-DBUILD_LEGACY_SDK1=ON','-DBUILD_UNIT_TESTS=OFF','-DBUILD_PYTHON_BINDINGS=ON','-DPYTHON_INSTALL_DIR=python','-DCMAKE_INSTALL_LIBDIR=lib','-DBUILD_WITH_CPU_EXTENSIONS=OFF','-DCHECK_FOR_UPDATES=ON','-DENABLE_AI_ASSISTANT=ON','-DENABLE_STATS=OFF',f'-DPython_EXECUTABLE={sys.executable}',f'-DPYTHON_EXECUTABLE={sys.executable}']
  install_prefix=str(prefix) if os.name=='nt' else '/usr'
  flags += [f'-DCMAKE_INSTALL_PREFIX={install_prefix}']

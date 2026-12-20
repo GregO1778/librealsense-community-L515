@@ -13,6 +13,7 @@ def main():
  for abi,triple in [('arm64-v8a','aarch64-linux-android'),('x86_64','x86_64-linux-android')]:
   core=b/'native'/abi;dest=native/abi;dest.mkdir(parents=True,exist_ok=True)
   flags=['-G','Ninja',f'-DCMAKE_TOOLCHAIN_FILE={ndk}/build/cmake/android.toolchain.cmake','-DCMAKE_BUILD_TYPE=Release',f'-DANDROID_ABI={abi}','-DANDROID_PLATFORM=android-24','-DANDROID_STL=c++_shared','-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON','-DBUILD_SHARED_LIBS=ON','-DFORCE_RSUSB_BACKEND=ON','-DBUILD_EXAMPLES=OFF','-DBUILD_GRAPHICAL_EXAMPLES=OFF','-DBUILD_TOOLS=ON','-DBUILD_GLSL_EXTENSIONS=OFF','-DBUILD_WITH_DDS=OFF','-DBUILD_WITH_TM2=ON','-DBUILD_LEGACY_SDK1=OFF','-DCHECK_FOR_UPDATES=OFF','-DENABLE_AI_ASSISTANT=OFF','-DENABLE_STATS=OFF','-DBUILD_WITH_CPU_EXTENSIONS=OFF']
+  if shutil.which('ccache'):flags+=['-DCMAKE_C_COMPILER_LAUNCHER=ccache','-DCMAKE_CXX_COMPILER_LAUNCHER=ccache']
   run('cmake','-S',ROOT,'-B',core,*flags);run('cmake','--build',core,'--parallel',a.jobs)
   library=next(core.rglob('librealsense2.so'));shutil.copy2(library,dest/'librealsense2.so')
   extension=b/'scan'/abi
