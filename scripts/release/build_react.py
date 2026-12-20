@@ -9,7 +9,7 @@ def main():
  b=a.build_dir.resolve();out=a.output_dir.resolve();prefix=b/'stage' if os.name=='nt' else b/'stage/usr'
  api=ROOT/'wrappers/rest-api';viewer=api/'tools/react-viewer';env=os.environ.copy()
  env['PYTHONPATH']=str(prefix/'python')+os.pathsep+str(prefix/'bin')+os.pathsep+str(api);env['PATH']=str(prefix/'bin')+os.pathsep+env.get('PATH','');env['LD_LIBRARY_PATH']=str(prefix/'lib')+os.pathsep+env.get('LD_LIBRARY_PATH','');env['APPIMAGE_EXTRACT_AND_RUN']='1'
- run(sys.executable,'-m','pip','install','-r',api/'requirements.txt','pyinstaller==6.16.0')
+ run(sys.executable,'-m','pip','install','-r',api/'requirements.txt','pyinstaller==6.18.0')
  # Validate the restored bindings, never substitute the PyPI SDK.
  probe="import os; "
  if os.name=='nt':probe+=f"dlls=os.add_dll_directory({str(prefix/'bin')!r}); "
