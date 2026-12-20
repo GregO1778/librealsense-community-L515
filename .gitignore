@@ -153,3 +153,5 @@ unit-tests/logs/health.html
 *.nmea
 *.ubx
 *.rtcm
+
+/.community-ccache/
