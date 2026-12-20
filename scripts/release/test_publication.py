@@ -8,4 +8,9 @@ class PublicationTests(unittest.TestCase):
  def test_token_content(self):self.assertTrue(audit.issues('src/example.txt',b'gh' + b'p_' + b'a'*36))
  def test_code_and_public_assets(self):
   for name,data in [('src/camera.cpp',b'int main() {}'),('src/config.json',b'{}'),('doc/camera.png',b'\x89PNG\0data')]:self.assertEqual([],audit.issues(name,data))
+ def test_encrypted_private_key(self):self.assertTrue(audit.issues('src/example.txt',b'-----BEGIN '+b'ENCRYPTED PRIVATE KEY-----'))
+ def test_service_key(self):self.assertTrue(audit.issues('src/example.txt',b'sk-' + b'proj-' + b'a'*36))
+ def test_version_metadata_header_collision(self):
+  self.assertTrue(audit.issues('VERSION',b'2.59.2'))
+  self.assertEqual([],audit.issues('COMMUNITY-VERSION.txt',b'2.59.2'))
 if __name__=='__main__':unittest.main()

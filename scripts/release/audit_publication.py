@@ -3,14 +3,15 @@
 import argparse, hashlib, pathlib, re, subprocess, sys
 DENIED_PARTS = {"work", "outputs", "node_modules", ".gradle", ".cxx", "__pycache__"}
 DENIED_SUFFIXES = {".keystore", ".jks", ".pfx", ".p12", ".apk", ".aar", ".idsig", ".ply", ".pcd", ".bag", ".raw", ".jsonl", ".nmea", ".ubx", ".rtcm", ".db", ".db3", ".sqlite", ".sqlite3"}
-SECRETS = [re.compile(rb"gh[pousr]_[A-Za-z0-9]{30,}"), re.compile(rb"github_pat_[A-Za-z0-9_]{40,}"),
-           re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"), re.compile(rb"AKIA[0-9A-Z]{16}")]
+SECRETS = [re.compile(rb"sk-(?:proj-|svcacct-)[A-Za-z0-9_-]{24,}"), re.compile(rb"gh[pousr]_[A-Za-z0-9]{30,}"), re.compile(rb"github_pat_[A-Za-z0-9_]{40,}"),
+           re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----"), re.compile(rb"AKIA[0-9A-Z]{16}")]
 LOCAL_PATHS = [re.compile(rb"[CG]:[\\/]Users[\\/]grego", re.I), re.compile(rb"G:[\\/]ChatGPT[\\/]Codex", re.I)]
 PUBLIC_FIXTURES = {'unit-tests/resources/single_depth_color_640x480.bag': 'f52333d593babdd569425d032b8083b733cdc1c4bd0999c9b7f852fd6971f247'}
 def issues(name, data):
  if name in PUBLIC_FIXTURES and hashlib.sha256(data).hexdigest()==PUBLIC_FIXTURES[name]:return []
  p=pathlib.PurePosixPath(name)
  result=[]
+ if len(p.parts)==1 and p.name.lower()=="version":result.append("shadows the C++ standard version header on Windows")
  if DENIED_PARTS.intersection(p.parts) or p.suffix.lower() in DENIED_SUFFIXES or p.name in {'.env','local.properties','adbkey','adbkey.pub'}:
   result.append('private/generated filename')
  if len(data)>95*1024*1024: result.append('exceeds GitHub source size policy')
