@@ -29,12 +29,15 @@ def main():
  run('cmake','-S',ROOT/'tools/scan-export/standalone','-B',scan,*generator,'-DCMAKE_BUILD_TYPE=Release',f'-DSCAN_SDK_LIBRARY={sdk}',f'-DSCAN_JSON_INCLUDE={build}/third-party/json/include')
  run('cmake','--build',scan,'--config','Release','--parallel',a.jobs)
  env=os.environ.copy();env['PATH']=str(prefix/'bin')+os.pathsep+env.get('PATH','');env['LD_LIBRARY_PATH']=str(prefix/'lib')+os.pathsep+env.get('LD_LIBRARY_PATH','')
- tests=[('scan-export-tests','raw-export'),('scan-receiver-tests',None),('scan-reconstruction-core-tests',None),('scan-reconstruction-tests','tracking-session'),('scan-loop-tests',None),('scan-loop-file-tests','loop-files'),('scan-atlascan-tests','atlascan')]
+ tests=[('scan-export-tests','raw-export'),('scan-reconstruction-core-tests',None),('scan-reconstruction-tests','tracking-session'),('scan-loop-tests',None),('scan-loop-file-tests','loop-files'),('scan-atlascan-tests','atlascan')]
  fixtures=build/'fixtures';fixtures.mkdir(exist_ok=True)
  for name,fixture in tests:
   args=[executable(scan,name)]
   if fixture:args+=[fixtures/fixture]
   run(*args,env=env)
+ receiver=executable(scan,'scan-receiver-tests')
+ if os.name=='nt':run(receiver,fixtures/'receiver-disabled','none',env=env)
+ else:run(sys.executable,ROOT/'scripts/release/test_receiver_fixture.py',receiver,fixtures/'receiver-gpsd',env=env)
  for name in ['rs-scan-export','rs-scan-loop-close','rs-scan-atlascan-export']:shutil.copy2(executable(scan,name),prefix/'bin')
  required=['realsense-viewer','rs-depth-quality','rs-fw-update','rs-dds-adapter','rs-dds-config','rs-enumerate-devices','rs-terminal','rs-sdk1-bridge','rs-scan-export','rs-scan-loop-close','rs-scan-atlascan-export']
  for name in required:
