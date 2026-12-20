@@ -15,9 +15,9 @@ def main():
  build=a.build_dir.resolve();out=a.output_dir.resolve();out.mkdir(parents=True,exist_ok=True)
  stage=build/'stage';prefix=stage if os.name=='nt' else stage/'usr';generator=['-G','Visual Studio 17 2022','-A','x64'] if os.name=='nt' else ['-G','Ninja']
  if os.name!='nt' and shutil.which('ccache'):generator+=['-DCMAKE_C_COMPILER_LAUNCHER=ccache','-DCMAKE_CXX_COMPILER_LAUNCHER=ccache']
- flags=['-DCMAKE_BUILD_TYPE=Release','-DBUILD_SHARED_LIBS=ON','-DBUILD_WITH_STATIC_CRT=ON','-DBUILD_TOOLS=ON','-DBUILD_EXAMPLES=ON','-DBUILD_GRAPHICAL_EXAMPLES=ON','-DBUILD_GLSL_EXTENSIONS=ON','-DBUILD_WITH_DDS=ON','-DBUILD_WITH_TM2=ON','-DBUILD_LEGACY_SDK1=ON','-DBUILD_UNIT_TESTS=OFF','-DBUILD_PYTHON_BINDINGS=ON','-DPYTHON_INSTALL_DIR=python','-DCMAKE_INSTALL_LIBDIR=lib','-DBUILD_WITH_CPU_EXTENSIONS=OFF','-DCHECK_FOR_UPDATES=ON','-DENABLE_AI_ASSISTANT=ON','-DENABLE_STATS=OFF',f'-DPython_EXECUTABLE={sys.executable}',f'-DPYTHON_EXECUTABLE={sys.executable}']
+ flags=['-DCMAKE_BUILD_TYPE=Release','-DBUILD_SHARED_LIBS=ON','-DBUILD_WITH_STATIC_CRT=ON','-DBUILD_TOOLS=ON','-DBUILD_EXAMPLES=ON','-DBUILD_GRAPHICAL_EXAMPLES=ON','-DBUILD_GLSL_EXTENSIONS=ON','-DBUILD_WITH_DDS=ON','-DBUILD_WITH_TM2=ON','-DBUILD_LEGACY_SDK1=ON','-DBUILD_UNIT_TESTS=OFF','-DBUILD_PYTHON_BINDINGS=ON','-DCMAKE_INSTALL_LIBDIR=lib','-DBUILD_WITH_CPU_EXTENSIONS=OFF','-DCHECK_FOR_UPDATES=ON','-DENABLE_AI_ASSISTANT=ON','-DENABLE_STATS=OFF',f'-DPython_EXECUTABLE={sys.executable}',f'-DPYTHON_EXECUTABLE={sys.executable}']
  install_prefix=str(prefix) if os.name=='nt' else '/usr'
- flags += [f'-DCMAKE_INSTALL_PREFIX={install_prefix}']
+ flags += [f'-DCMAKE_INSTALL_PREFIX={install_prefix}',f'-DPYTHON_INSTALL_DIR={install_prefix}/python']
  if os.name!='nt':flags+=['-DFORCE_RSUSB_BACKEND=ON']
  run('cmake','-S',ROOT,'-B',build,*generator,*flags)
  run('cmake','--build',build,'--config','Release','--parallel',a.jobs)
@@ -64,6 +64,9 @@ def main():
   (applications/'librealsense-community.desktop').write_text('[Desktop Entry]\nType=Application\nName=Librealsense Community Viewer\nExec=realsense-community-viewer\nTerminal=false\nCategories=Development;Graphics;\n')
   rules=stage/'lib/udev/rules.d';rules.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/'config/99-realsense-libusb.rules',rules)
   package=build/'package';run('cmake','-S',ROOT/'scripts/release/package','-B',package,f'-DSTAGE={stage}',f'-DRELEASE_VERSION={a.version}')
-  for generator_name in ['DEB','TGZ']:run('cpack','--config',package/'CPackConfig.cmake','-G',generator_name,'-B',out)
+  package_output=build/'packages'
+  for generator_name in ['DEB','TGZ']:run('cpack','--config',package/'CPackConfig.cmake','-G',generator_name,'-B',package_output)
+  for pattern in ['*.deb','*.tar.gz']:
+   for artifact in package_output.glob(pattern):shutil.copy2(artifact,out/artifact.name)
  print('Desktop SDK and installers complete:',out)
 if __name__=='__main__':main()
