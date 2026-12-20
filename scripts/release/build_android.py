@@ -20,9 +20,13 @@ def main():
   run('cmake','--build',extension,'--parallel',a.jobs);shutil.copy2(extension/'librealsense-scan.so',dest/'librealsense-scan.so')
   shutil.copy2(toolchain/'sysroot/usr/lib'/triple/'libc++_shared.so',dest/'libc++_shared.so')
   for lib in dest.glob('*.so'):run(toolchain/'bin'/('llvm-strip.exe' if os.name=='nt' else 'llvm-strip'),'--strip-unneeded',lib)
+  cli=b/'cli'/abi
+  utils=next(core.rglob('librsutils.a'))
+  run('cmake','-S',ROOT/'scripts/release/android-tools','-B',cli,'-G','Ninja',f'-DCMAKE_TOOLCHAIN_FILE={ndk}/build/cmake/android.toolchain.cmake','-DCMAKE_BUILD_TYPE=Release',f'-DANDROID_ABI={abi}','-DANDROID_PLATFORM=android-24','-DANDROID_STL=c++_shared','-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',f'-DSDK_LIBRARY={library}',f'-DRSUTILS_LIBRARY={utils}',f'-DJSON_INCLUDE={core}/third-party/json/include')
+  run('cmake','--build',cli,'--parallel',a.jobs)
   bindir=console/abi/'bin';bindir.mkdir(parents=True,exist_ok=True)
-  for name in ['rs-enumerate-devices','rs-terminal','rs-fw-update','rs-scan-export']:
-   candidates=[p for p in core.rglob(name) if p.is_file()]
+  for name in ['rs-enumerate-devices','rs-terminal','rs-fw-update','rs-scan-export','rs-scan-loop-close','rs-scan-atlascan-export']:
+   candidates=[p for p in cli.rglob(name) if p.is_file()]
    if not candidates:raise FileNotFoundError('Missing Android CLI '+name)
    shutil.copy2(candidates[0],bindir/name)
   shutil.copytree(dest,console/abi/'lib',dirs_exist_ok=True)
