@@ -13,8 +13,8 @@ android {
         applicationId "com.intel.realsense.camera"
         minSdk defaultMinSdkVersion
         targetSdk defaultTargetSdkVersion
-        versionCode (project.findProperty('communityVersionCode') ?: '12').toInteger()
-        versionName (project.findProperty('communityVersionName') ?: '2.59.2-scan.1.5')
+        versionCode = (project.findProperty('communityVersionCode') ?: '12').toInteger()
+        versionName = (project.findProperty('communityVersionName') ?: '2.59.2-scan.1.5')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildTypes {
