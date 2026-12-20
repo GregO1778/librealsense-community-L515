@@ -4,7 +4,7 @@ Community RealSense SDK and applications with restored L515/L500 support, other 
 
 ## Download and install
 
-Open [Actions](../../actions/workflows/community-release.yml) for per-commit build artifacts, or [Releases](../../releases) for reviewed installers. A successful build checks compilation and software tests; it does not establish hardware compatibility or measurement accuracy.
+Open [Actions](https://github.com/GregO1778/librealsense-community-L515/actions/workflows/community-release.yml) for per-commit build artifacts, or [Releases](https://github.com/GregO1778/librealsense-community-L515/releases) for reviewed installers. A successful build checks compilation and software tests; it does not establish hardware compatibility or measurement accuracy.
 
 | Platform | Build outputs |
 | --- | --- |
@@ -12,7 +12,7 @@ Open [Actions](../../actions/workflows/community-release.yml) for per-commit bui
 | Linux x64 (Ubuntu 22.04 baseline) | SDK/tools DEB and TAR.GZ, React Viewer DEB |
 | Android arm64 + x86_64 | Camera APK, SDK AAR, supported native console tools ZIP |
 
-Android CI builds are unsigned until the four signing secrets are configured. Unsigned APKs are not installable. Tagged releases require a signed Android APK before a draft release is created. Windows installers are unsigned unless separately signed by the maintainer. [Build and release instructions](doc/COMMUNITY-BUILD.md) explain signing, dependencies and platform limits.
+Android signing is configured through four encrypted Actions secrets for trusted builds. Pull-request builds are unsigned and are not installable until signed. Fork maintainers must configure their own signing secrets. Tagged releases require a signed Android APK before a draft release is created. Windows installers are unsigned unless separately signed by the maintainer. [Build and release instructions](doc/COMMUNITY-BUILD.md) explain signing, dependencies and platform limits.
 
 ## Included work
 
