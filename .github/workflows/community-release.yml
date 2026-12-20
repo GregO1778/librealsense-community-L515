@@ -48,7 +48,7 @@ jobs:
           REQUESTED_PLATFORM: ${{ github.event_name == 'workflow_dispatch' && inputs.platform || 'all' }}
         run: |
           import json, os, pathlib, re
-          version = os.environ['GITHUB_REF_NAME'][1:] if os.environ['GITHUB_REF_TYPE'] == 'tag' else pathlib.Path('VERSION').read_text().strip()
+          version = os.environ['GITHUB_REF_NAME'][1:] if os.environ['GITHUB_REF_TYPE'] == 'tag' else pathlib.Path('COMMUNITY-VERSION.txt').read_text().strip()
           if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?', version):
               raise SystemExit('Use a semantic version tag, e.g. v2.59.2-scan.1.5')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
