@@ -7,6 +7,11 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      platform:
+        description: Platform to build (all is used for pushes and version tags)
+        type: choice
+        options: [all, windows, linux, android]
+        default: all
       include_react:
         description: Build the React Viewer installers as well as native SDK installers
         type: boolean
@@ -14,7 +19,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: community-${{ github.workflow }}-${{ github.ref }}
+  group: community-${{ github.workflow }}-${{ github.event_name }}-${{ inputs.platform || 'all' }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 jobs:
   source:
@@ -22,6 +27,9 @@ jobs:
     timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.version }}
+      desktop_matrix: ${{ steps.version.outputs.desktop_matrix }}
+      build_desktop: ${{ steps.version.outputs.build_desktop }}
+      build_android: ${{ steps.version.outputs.build_android }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -36,23 +44,30 @@ jobs:
       - name: Determine artifact version
         id: version
         shell: python
+        env:
+          REQUESTED_PLATFORM: ${{ github.event_name == 'workflow_dispatch' && inputs.platform || 'all' }}
         run: |
-          import os, pathlib, re
+          import json, os, pathlib, re
           version = os.environ['GITHUB_REF_NAME'][1:] if os.environ['GITHUB_REF_TYPE'] == 'tag' else pathlib.Path('VERSION').read_text().strip()
           if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?', version):
               raise SystemExit('Use a semantic version tag, e.g. v2.59.2-scan.1.5')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('version=' + version, file=output)
+              platform = os.environ['REQUESTED_PLATFORM']
+              desktops = {'all': ['windows-2022', 'ubuntu-22.04'], 'windows': ['windows-2022'], 'linux': ['ubuntu-22.04'], 'android': []}[platform]
+              print('desktop_matrix=' + json.dumps({'os': desktops}), file=output)
+              print('build_desktop=' + str(bool(desktops)).lower(), file=output)
+              print('build_android=' + str(platform in ['all', 'android']).lower(), file=output)
       - name: Validate workflow syntax
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
           "$(go env GOPATH)/bin/actionlint" .github/workflows/community-release.yml
   desktop:
     needs: source
+    if: needs.source.outputs.build_desktop == 'true'
     strategy:
       fail-fast: false
-      matrix:
-        os: [windows-2022, ubuntu-22.04]
+      matrix: ${{ fromJSON(needs.source.outputs.desktop_matrix) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     steps:
@@ -96,10 +111,10 @@ jobs:
           RELEASE_VERSION: ${{ needs.source.outputs.version }}
         run: python scripts/release/build_react.py --build-dir "$RUNNER_TEMP/community-desktop" --output-dir dist --version "$RELEASE_VERSION"
       - name: Artifact checksums
-        if: always()
+        if: always() && hashFiles('dist/*') != ''
         run: python scripts/release/checksums.py dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+        if: always() && hashFiles('dist/*') != ''
         with:
           name: community-${{ matrix.os }}
           path: dist/*
@@ -107,6 +122,7 @@ jobs:
           retention-days: 14
   android:
     needs: source
+    if: needs.source.outputs.build_android == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 180
     outputs:
@@ -126,6 +142,9 @@ jobs:
         with:
           gradle-version: '8.11.1'
           cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          log-accepted-android-sdk-licenses: false
       - name: Install native toolchain
         run: |
           python -m pip install cmake==3.31.6 ninja==1.11.1.4
@@ -140,10 +159,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: python scripts/release/build_android.py --build-dir "$RUNNER_TEMP/community-android" --output-dir dist --version "$RELEASE_VERSION" --version-code "$((1000 + GITHUB_RUN_NUMBER))"
       - name: Artifact checksums
-        if: always()
+        if: always() && hashFiles('dist/*') != ''
         run: python scripts/release/checksums.py dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+        if: always() && hashFiles('dist/*') != ''
         with:
           name: community-android
           path: dist/*

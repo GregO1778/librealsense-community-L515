@@ -1,6 +1,6 @@
 # Community builds and installers
 
-The Community builds and installers workflow runs on pushes to main, pull requests, version tags and manual dispatch. It builds the patched SDK/apps, not operating-system images. All actions are pinned to commits; Dependabot proposes action updates.
+The Community builds and installers workflow runs on pushes to main, pull requests, version tags and manual dispatch. It builds the patched SDK/apps, not operating-system images. All actions are pinned to commits; Dependabot proposes action updates. Manual dispatch can select all platforms, Windows, Linux or Android; pushes and tags always select all platforms.
 
 Windows uses the hosted Windows 2022 / Visual Studio 2022 image and Inno Setup. Linux targets Ubuntu 22.04 x64 with the RSUSB backend, a DEB package and a portable TAR.GZ. Desktop builds include DDS, the experimental SDK 1 bridge and the restored SDK 2 camera code. The REST/React backend freezes against this repository's built Python bindings, rather than installing stock pyrealsense2 from PyPI. React packaging produces Windows NSIS and Linux DEB installers.
 
