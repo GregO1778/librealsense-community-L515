@@ -103,7 +103,7 @@ jobs:
         run: |
           args=()
           if [ "$RUNNER_OS" = Windows ]; then args+=(--inno "$COMMUNITY_INNO"); fi
-          python scripts/release/build_desktop.py --build-dir "$RUNNER_TEMP/community-desktop" --output-dir dist --version "$RELEASE_VERSION" "${args[@]}"
+          python scripts/release/build_desktop.py --build-dir "$RUNNER_TEMP/community-desktop" --output-dir dist --version "$RELEASE_VERSION" --jobs 4 "${args[@]}"
       - name: Build React Viewer installer
         if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.include_react)
         shell: bash
@@ -158,7 +158,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEY_PASSWORD || '' }}
-        run: python scripts/release/build_android.py --build-dir "$RUNNER_TEMP/community-android" --output-dir dist --version "$RELEASE_VERSION" --version-code "$((1000 + GITHUB_RUN_NUMBER))"
+        run: python scripts/release/build_android.py --build-dir "$RUNNER_TEMP/community-android" --output-dir dist --version "$RELEASE_VERSION" --version-code "$((1000 + GITHUB_RUN_NUMBER))" --jobs 4
       - name: Artifact checksums
         if: always() && hashFiles('dist/*') != ''
         run: python scripts/release/checksums.py dist

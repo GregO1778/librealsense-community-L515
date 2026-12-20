@@ -35,11 +35,13 @@ def main():
  for name in required:
   if not (prefix/'bin'/(name+('.exe' if os.name=='nt' else ''))).is_file():raise FileNotFoundError('Missing required release tool: '+name)
  # Preserve license material with the SDK package and record source identity.
- shutil.copy2(ROOT/'LICENSE',stage/'LICENSE')
- if (ROOT/'NOTICE').exists():shutil.copy2(ROOT/'NOTICE',stage/'NOTICE')
+ docs=stage if os.name=='nt' else prefix/'share/doc/librealsense-community'
+ docs.mkdir(parents=True,exist_ok=True)
+ shutil.copy2(ROOT/'LICENSE',docs/'LICENSE')
+ if (ROOT/'NOTICE').exists():shutil.copy2(ROOT/'NOTICE',docs/'NOTICE')
  shutil.copytree(ROOT/'doc',prefix/'share/doc/librealsense-community',dirs_exist_ok=True)
  collect_licenses(prefix/'share/librealsense-community/licenses', ROOT/'third-party', build/'third-party')
- (stage/'COMMUNITY-BUILD.json').write_text(json.dumps({'version':a.version,'commit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),'platform':sys.platform,'hardware_tests':'Not run on hosted runners; see documented physical validation scope'},indent=2))
+ (docs/'COMMUNITY-BUILD.json').write_text(json.dumps({'version':a.version,'commit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),'platform':sys.platform,'hardware_tests':'Not run on hosted runners; see documented physical validation scope'},indent=2))
  if os.name=='nt':
   for source,dest in [('realsense-viewer.exe','RealSense.Viewer.exe'),('rs-depth-quality.exe','Depth.Quality.Tool.exe'),('rs-fw-update.exe','RealSense.FW.Update.exe')]:shutil.copy2(prefix/'bin'/source,prefix/'bin'/dest)
   run('cmake',f'-DSTAGE={stage}',f'-DBUILD={build}','-P',ROOT/'scripts/release/windows-runtime.cmake')
@@ -47,6 +49,11 @@ def main():
   run(a.inno or 'iscc',f'/DStageDir={stage}',f'/DReleaseVersion={a.version}',f'/DOutputDir={out}',ROOT/'scripts/release/windows.iss')
   shutil.make_archive(str(out/f'librealsense-community-L515-{a.version}-Windows-x64'),'zip',stage)
  else:
+  launcher=prefix/'bin/realsense-community-viewer'
+  launcher.write_text('#!/bin/sh\nprefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)\nexport LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\nexec "$prefix/bin/realsense-viewer" "$@"\n')
+  launcher.chmod(0o755)
+  applications=prefix/'share/applications';applications.mkdir(parents=True,exist_ok=True)
+  (applications/'librealsense-community.desktop').write_text('[Desktop Entry]\nType=Application\nName=Librealsense Community Viewer\nExec=realsense-community-viewer\nTerminal=false\nCategories=Development;Graphics;\n')
   rules=stage/'lib/udev/rules.d';rules.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/'config/99-realsense-libusb.rules',rules)
   package=build/'package';run('cmake','-S',ROOT/'scripts/release/package','-B',package,f'-DSTAGE={stage}',f'-DRELEASE_VERSION={a.version}')
   for generator_name in ['DEB','TGZ']:run('cpack','--config',package/'CPackConfig.cmake','-G',generator_name,'-B',out)

@@ -6,18 +6,18 @@ ROOT=pathlib.Path(__file__).resolve().parents[2]
 def run(*args,**kw):
  print('+',' '.join(map(str,args)),flush=True);subprocess.run(list(map(str,args)),check=True,**kw)
 def main():
- ap=argparse.ArgumentParser();ap.add_argument('--build-dir',type=pathlib.Path,required=True);ap.add_argument('--output-dir',type=pathlib.Path,required=True);ap.add_argument('--version',default='2.59.2-scan.1.5');ap.add_argument('--version-code',type=int,default=12);a=ap.parse_args()
+ ap=argparse.ArgumentParser();ap.add_argument('--build-dir',type=pathlib.Path,required=True);ap.add_argument('--output-dir',type=pathlib.Path,required=True);ap.add_argument('--version',default='2.59.2-scan.1.5');ap.add_argument('--version-code',type=int,default=12);ap.add_argument('--jobs',default='2');a=ap.parse_args()
  b=a.build_dir.resolve();out=a.output_dir.resolve();b.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
  sdk=pathlib.Path(os.environ.get('ANDROID_SDK_ROOT',os.environ.get('ANDROID_HOME','')));ndk=sdk/'ndk/28.0.13004108';host='windows-x86_64' if os.name=='nt' else 'linux-x86_64';toolchain=ndk/'toolchains/llvm/prebuilt'/host
  native=b/'jni';console=b/'console'
  for abi,triple in [('arm64-v8a','aarch64-linux-android'),('x86_64','x86_64-linux-android')]:
   core=b/'native'/abi;dest=native/abi;dest.mkdir(parents=True,exist_ok=True)
   flags=['-G','Ninja',f'-DCMAKE_TOOLCHAIN_FILE={ndk}/build/cmake/android.toolchain.cmake','-DCMAKE_BUILD_TYPE=Release',f'-DANDROID_ABI={abi}','-DANDROID_PLATFORM=android-24','-DANDROID_STL=c++_shared','-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON','-DBUILD_SHARED_LIBS=ON','-DFORCE_RSUSB_BACKEND=ON','-DBUILD_EXAMPLES=OFF','-DBUILD_GRAPHICAL_EXAMPLES=OFF','-DBUILD_TOOLS=ON','-DBUILD_GLSL_EXTENSIONS=OFF','-DBUILD_WITH_DDS=OFF','-DBUILD_WITH_TM2=ON','-DBUILD_LEGACY_SDK1=OFF','-DCHECK_FOR_UPDATES=OFF','-DENABLE_AI_ASSISTANT=OFF','-DENABLE_STATS=OFF','-DBUILD_WITH_CPU_EXTENSIONS=OFF']
-  run('cmake','-S',ROOT,'-B',core,*flags);run('cmake','--build',core,'--parallel','2')
+  run('cmake','-S',ROOT,'-B',core,*flags);run('cmake','--build',core,'--parallel',a.jobs)
   library=next(core.rglob('librealsense2.so'));shutil.copy2(library,dest/'librealsense2.so')
   extension=b/'scan'/abi
   run('cmake','-S',ROOT/'wrappers/android/scan','-B',extension,'-G','Ninja',f'-DCMAKE_TOOLCHAIN_FILE={ndk}/build/cmake/android.toolchain.cmake','-DCMAKE_BUILD_TYPE=Release',f'-DANDROID_ABI={abi}','-DANDROID_PLATFORM=android-24','-DANDROID_STL=c++_shared','-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',f'-DSCAN_SDK_LIBRARY={library}',f'-DSCAN_JSON_INCLUDE={core}/third-party/json/include')
-  run('cmake','--build',extension,'--parallel','2');shutil.copy2(extension/'librealsense-scan.so',dest/'librealsense-scan.so')
+  run('cmake','--build',extension,'--parallel',a.jobs);shutil.copy2(extension/'librealsense-scan.so',dest/'librealsense-scan.so')
   shutil.copy2(toolchain/'sysroot/usr/lib'/triple/'libc++_shared.so',dest/'libc++_shared.so')
   for lib in dest.glob('*.so'):run(toolchain/'bin'/('llvm-strip.exe' if os.name=='nt' else 'llvm-strip'),'--strip-unneeded',lib)
   bindir=console/abi/'bin';bindir.mkdir(parents=True,exist_ok=True)
