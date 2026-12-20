@@ -15,10 +15,14 @@ def main():
  build=a.build_dir.resolve();out=a.output_dir.resolve();out.mkdir(parents=True,exist_ok=True)
  stage=build/'stage';prefix=stage if os.name=='nt' else stage/'usr';generator=['-G','Visual Studio 17 2022','-A','x64'] if os.name=='nt' else ['-G','Ninja']
  flags=['-DCMAKE_BUILD_TYPE=Release','-DBUILD_SHARED_LIBS=ON','-DBUILD_WITH_STATIC_CRT=ON','-DBUILD_TOOLS=ON','-DBUILD_EXAMPLES=ON','-DBUILD_GRAPHICAL_EXAMPLES=ON','-DBUILD_GLSL_EXTENSIONS=ON','-DBUILD_WITH_DDS=ON','-DBUILD_WITH_TM2=ON','-DBUILD_LEGACY_SDK1=ON','-DBUILD_UNIT_TESTS=OFF','-DBUILD_PYTHON_BINDINGS=ON','-DPYTHON_INSTALL_DIR=python','-DCMAKE_INSTALL_LIBDIR=lib','-DBUILD_WITH_CPU_EXTENSIONS=OFF','-DCHECK_FOR_UPDATES=ON','-DENABLE_AI_ASSISTANT=ON','-DENABLE_STATS=OFF',f'-DPython_EXECUTABLE={sys.executable}',f'-DPYTHON_EXECUTABLE={sys.executable}']
+ install_prefix=str(prefix) if os.name=='nt' else '/usr'
+ flags += [f'-DCMAKE_INSTALL_PREFIX={install_prefix}']
  if os.name!='nt':flags+=['-DFORCE_RSUSB_BACKEND=ON']
  run('cmake','-S',ROOT,'-B',build,*generator,*flags)
  run('cmake','--build',build,'--config','Release','--parallel',a.jobs)
- run('cmake','--install',build,'--config','Release','--prefix',prefix)
+ install_env=os.environ.copy()
+ if os.name!='nt':install_env['DESTDIR']=str(stage)
+ run('cmake','--install',build,'--config','Release','--prefix',install_prefix,env=install_env)
  run('ctest','--test-dir',build/'legacy/sdk1','-C','Release','--output-on-failure')
  scan=build/'scan-offline';sdk=prefix/'lib'/('realsense2.lib' if os.name=='nt' else 'librealsense2.so')
  run('cmake','-S',ROOT/'tools/scan-export/standalone','-B',scan,*generator,'-DCMAKE_BUILD_TYPE=Release',f'-DSCAN_SDK_LIBRARY={sdk}',f'-DSCAN_JSON_INCLUDE={build}/third-party/json/include')
