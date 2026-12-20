@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'com.intel.realsense.librealsense'
+    compileSdk defaultCompileSdkVersion
+    ndkVersion '28.0.13004108'
+
+    defaultConfig {
+        minSdk defaultMinSdkVersion
+        targetSdk defaultTargetSdkVersion
+
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+
+        if (!project.hasProperty('scanSdkPrebuiltDir')) externalNativeBuild {
+            cmake {
+                abiFilters 'arm64-v8a', 'x86_64'
+                arguments "-DFORCE_RSUSB_BACKEND=TRUE"
+            }
+        }
+    }
+
+    if (project.hasProperty('scanSdkPrebuiltDir')) {
+        def prebuiltRoot = file(project.property('scanSdkPrebuiltDir'))
+        ['arm64-v8a', 'x86_64'].each { abi ->
+            ['librealsense2.so', 'librealsense-scan.so', 'libc++_shared.so'].each { library ->
+                if (!new File(prebuiltRoot, abi + '/' + library).isFile())
+                    throw new GradleException("Incomplete scan native runtime: missing " + abi + '/' + library)
+            }
+        }
+        sourceSets.main.jniLibs.srcDirs = [prebuiltRoot]
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+    if (!project.hasProperty('scanSdkPrebuiltDir')) externalNativeBuild {
+        cmake {
+            path "CMakeLists.txt"
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$appcompatVersion"
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidextjunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$espressoCoreVersion"
+}

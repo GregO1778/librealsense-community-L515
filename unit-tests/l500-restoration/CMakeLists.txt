@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.15)
+project(l500_restoration_checks LANGUAGES CXX)
+enable_testing()
+get_filename_component(LRS_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+set(LRS_BUILD_DIR "" CACHE PATH "Build directory of the patched SDK")
+find_library(LRS_LIBRARY NAMES realsense2
+    HINTS "${LRS_BUILD_DIR}/Release" "${LRS_BUILD_DIR}/Debug" "${LRS_BUILD_DIR}")
+if(NOT LRS_LIBRARY)
+    message(FATAL_ERROR "Set LRS_BUILD_DIR or LRS_LIBRARY to a built patched SDK")
+endif()
+add_executable(l500-restoration-checks checks.cpp)
+add_executable(l515-camera-check check-camera.cpp)
+add_executable(camera-soak-check check-soak.cpp)
+if(WIN32)
+    target_link_libraries(camera-soak-check PRIVATE psapi)
+endif()
+foreach(check_target l500-restoration-checks l515-camera-check camera-soak-check)
+    target_compile_features(${check_target} PRIVATE cxx_std_14)
+    target_include_directories(${check_target} PRIVATE
+        "${LRS_SOURCE_DIR}" "${LRS_SOURCE_DIR}/include")
+    target_link_libraries(${check_target} PRIVATE "${LRS_LIBRARY}")
+endforeach()
+add_test(NAME l500-restoration-checks COMMAND l500-restoration-checks)
+if(WIN32)
+    # Place the SDK DLL alongside this standalone test executable.
+    find_file(LRS_RUNTIME NAMES realsense2.dll
+        HINTS "${LRS_BUILD_DIR}/Release" "${LRS_BUILD_DIR}/Debug" "${LRS_BUILD_DIR}")
+    if(LRS_RUNTIME)
+        foreach(check_target l500-restoration-checks l515-camera-check camera-soak-check)
+            add_custom_command(TARGET ${check_target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${LRS_RUNTIME}"
+                    "$<TARGET_FILE_DIR:${check_target}>")
+        endforeach()
+    endif()
+endif()

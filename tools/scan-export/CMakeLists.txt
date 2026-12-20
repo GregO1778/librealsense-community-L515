@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.10)
+project(rs-scan-export)
+find_package(Threads REQUIRED)
+add_executable(rs-scan-export rs-scan-export.cpp)
+target_compile_features(rs-scan-export PRIVATE cxx_std_17)
+target_link_libraries(rs-scan-export PRIVATE ${LRS_TARGET} rsutils Threads::Threads)
+install(TARGETS rs-scan-export RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

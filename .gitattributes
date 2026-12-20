@@ -1,0 +1,3 @@
+
+.github/workflows/cppcheck_run.log export-ignore
+.github/workflows/cppcheck_run.parsed.log export-ignore

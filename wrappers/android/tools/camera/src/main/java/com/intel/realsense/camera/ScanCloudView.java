@@ -1,0 +1,26 @@
+// License: Apache 2.0.
+package com.intel.realsense.camera;
+import android.content.Context;
+import android.opengl.GLES20;
+import android.opengl.GLSurfaceView;
+import android.opengl.Matrix;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
+import java.nio.*;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+/** Captured points only. Rendering uses a bounded display sample; export retains the full cloud. */
+final class ScanCloudView extends GLSurfaceView implements GLSurfaceView.Renderer {
+ private FloatBuffer points;private int count,program,width=1,height=1;private float yaw,pitch,zoom=1,cx,cy,cz,radius=1;private float oldX,oldY;private boolean fitNext=true;
+ private final ScaleGestureDetector scale;interface ErrorHandler{void failed(String detail);}private final ErrorHandler errors;
+ ScanCloudView(Context context){this(context,detail->{});}
+ ScanCloudView(Context context,ErrorHandler errors){super(context);this.errors=errors;setEGLContextClientVersion(2);setPreserveEGLContextOnPause(true);setRenderer(this);setRenderMode(RENDERMODE_WHEN_DIRTY);scale=new ScaleGestureDetector(context,new ScaleGestureDetector.SimpleOnScaleGestureListener(){@Override public boolean onScale(ScaleGestureDetector d){final float factor=d.getScaleFactor();queueEvent(()->{zoom=Math.max(.1f,Math.min(12f,zoom*factor));});requestRender();return true;}});}
+ void display(float[] values,boolean fit){if(values==null||values.length%6!=0||values.length>360000)throw new IllegalArgumentException("Invalid display cloud");queueEvent(()->{points=ByteBuffer.allocateDirect(values.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();points.put(values).position(0);count=values.length/6;if(fit||fitNext){fitNext=count==0;if(count>0){float[] bounds={Float.MAX_VALUE,Float.MAX_VALUE,Float.MAX_VALUE,-Float.MAX_VALUE,-Float.MAX_VALUE,-Float.MAX_VALUE};for(int i=0;i<values.length;i+=6)for(int k=0;k<3;k++){bounds[k]=Math.min(bounds[k],values[i+k]);bounds[k+3]=Math.max(bounds[k+3],values[i+k]);}cx=(bounds[0]+bounds[3])/2;cy=(bounds[1]+bounds[4])/2;cz=(bounds[2]+bounds[5])/2;radius=Math.max(.05f,(float)Math.sqrt(Math.pow(bounds[3]-bounds[0],2)+Math.pow(bounds[4]-bounds[1],2)+Math.pow(bounds[5]-bounds[2],2))/2);zoom=1;yaw=pitch=0;}}});requestRender();}
+ void fit(){queueEvent(()->fitNext=true);requestRender();}
+ @Override public boolean onTouchEvent(MotionEvent e){getParent().requestDisallowInterceptTouchEvent(true);scale.onTouchEvent(e);float x=e.getX(),y=e.getY();if(e.getActionMasked()==MotionEvent.ACTION_MOVE&&e.getPointerCount()==1&&!scale.isInProgress()){final float dx=x-oldX,dy=y-oldY;queueEvent(()->{yaw+=dx*.4f;pitch=Math.max(-89,Math.min(89,pitch+dy*.4f));});requestRender();}oldX=x;oldY=y;if(e.getActionMasked()==MotionEvent.ACTION_UP)performClick();return true;}
+ @Override public boolean performClick(){super.performClick();return true;}
+ private int shader(int type,String text){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,text);GLES20.glCompileShader(s);int[] ok=new int[1];GLES20.glGetShaderiv(s,GLES20.GL_COMPILE_STATUS,ok,0);if(ok[0]==0)throw new IllegalStateException(GLES20.glGetShaderInfoLog(s));return s;}
+ @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){try{int vs=shader(GLES20.GL_VERTEX_SHADER,ScanCloudShaders.VERTEX);int fs=shader(GLES20.GL_FRAGMENT_SHADER,ScanCloudShaders.FRAGMENT);program=GLES20.glCreateProgram();GLES20.glAttachShader(program,vs);GLES20.glAttachShader(program,fs);GLES20.glLinkProgram(program);int[] ok=new int[1];GLES20.glGetProgramiv(program,GLES20.GL_LINK_STATUS,ok,0);GLES20.glDeleteShader(vs);GLES20.glDeleteShader(fs);if(ok[0]==0)throw new IllegalStateException(GLES20.glGetProgramInfoLog(program));GLES20.glClearColor(.025f,.035f,.055f,1);GLES20.glEnable(GLES20.GL_DEPTH_TEST);}catch(RuntimeException error){program=0;post(()->errors.failed(error.getMessage()));}}
+ @Override public void onSurfaceChanged(GL10 gl,int w,int h){width=Math.max(1,w);height=Math.max(1,h);GLES20.glViewport(0,0,w,h);}
+ @Override public void onDrawFrame(GL10 gl){GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);if(program==0||count==0||points==null)return;float[] projection=new float[16],view=new float[16],model=new float[16],pv=new float[16],mvp=new float[16];float distance=radius*3.2f/zoom;Matrix.perspectiveM(projection,0,50,width/(float)height,Math.max(.001f,radius*.001f),radius*100);Matrix.setLookAtM(view,0,0,0,-distance,0,0,0,0,-1,0);Matrix.setIdentityM(model,0);Matrix.rotateM(model,0,pitch,1,0,0);Matrix.rotateM(model,0,yaw,0,1,0);Matrix.translateM(model,0,-cx,-cy,-cz);Matrix.multiplyMM(pv,0,projection,0,view,0);Matrix.multiplyMM(mvp,0,pv,0,model,0);GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program,"m"),1,false,mvp,0);int p=GLES20.glGetAttribLocation(program,"p"),c=GLES20.glGetAttribLocation(program,"c");points.position(0);GLES20.glVertexAttribPointer(p,3,GLES20.GL_FLOAT,false,24,points);points.position(3);GLES20.glVertexAttribPointer(c,3,GLES20.GL_FLOAT,false,24,points);GLES20.glEnableVertexAttribArray(p);GLES20.glEnableVertexAttribArray(c);GLES20.glDrawArrays(GLES20.GL_POINTS,0,count);}
+}
